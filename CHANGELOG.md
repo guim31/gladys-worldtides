@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-06
+
 ### Added
 
 - One device per place (5 at most, latitude and longitude, or the house of Gladys), anywhere in
@@ -25,3 +27,6 @@ the notes of the version's GitHub Release.
   tides, next crossings of the thresholds, each part can be hidden.
 - "Check the key" button: validity of the key and credits left, without spending any.
 - Texts and documentation in English, French, German and Spanish.
+
+[Unreleased]: https://github.com/guim31/gladys-worldtides/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-worldtides/releases/tag/v1.0.0
