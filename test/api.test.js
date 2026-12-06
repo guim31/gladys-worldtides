@@ -134,3 +134,9 @@ test('429 with Retry-After, credits, a refused request, an outage', async () => 
   assert.equal(errorKind(network), 'outage');
   assert.equal(network.message, 'www.worldtides.info: fetch failed');
 });
+
+test('an expired key is a key error, not a credits one', () => {
+  const err = new HttpError('x', 400, 'API key expired');
+  assert.equal(errorKind(err), 'key');
+  assert.equal(errorKind(new HttpError('x', 400, 'Subscription expired')), 'credits');
+});

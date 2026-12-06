@@ -45,10 +45,13 @@ export function errorKind(err) {
     // An HTML page (a proxy, a firewall): not an answer of the API about the key.
     return err.status === 402 ? 'credits' : 'outage';
   }
+  if (/key/i.test(message) && !/credit/i.test(message)) {
+    return 'key';
+  }
   if (/credit|balance|insufficient|quota|subscription|expired/i.test(message)) {
     return 'credits';
   }
-  if (err.status === 401 || err.status === 403 || /key/i.test(message)) {
+  if (err.status === 401 || err.status === 403) {
     return 'key';
   }
   if (err.status === 402) {

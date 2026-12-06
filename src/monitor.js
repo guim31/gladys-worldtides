@@ -82,6 +82,7 @@ export const DEFAULT_TIMINGS = {
   creditsRetryMs: 6 * HOUR,
   rateRetryMs: HOUR,
   requestRetryMs: DAY,
+  minGapMs: 6 * HOUR,
   accountMaxAgeMs: HOUR,
   heartbeatMs: 12 * HOUR,
   // A tick later than this after the previous one (container stopped) fires
@@ -144,18 +145,20 @@ export class Monitor {
     }
     this.data.lastTick = Number(tick.lastTick) || null;
     this.started = true;
-    await this.applyConfig(config);
-    await this.loadDevices();
-    await this.runCycle({ discover: true });
-    logger.info(
-      `Started: ${this.places.length} place(s), datum ${config.datum}, ${config.imperial ? 'feet' : 'metres'}`,
-    );
+    // The timer first: a failure of the first cycle must not leave the
+    // integration without its minute refresh (devices are not polled).
     if (this.timers) {
       this.timer = setInterval(() => {
         this.runCycle().catch((err) => logger.error('Refresh cycle failed', err));
       }, this.timings.tickMs);
       this.timer.unref?.();
     }
+    await this.applyConfig(config);
+    await this.loadDevices();
+    await this.runCycle({ discover: true });
+    logger.info(
+      `Started: ${this.places.length} place(s), datum ${config.datum}, ${config.imperial ? 'feet' : 'metres'}`,
+    );
   }
 
   stop() {
@@ -192,13 +195,22 @@ export class Monitor {
     await this.applyConfig(config);
     await this.loadDevices();
     this.gladys.forgetPublishedStates?.();
+    // Gladys restarted: it forgot the status too.
+    this.lastStatus = null;
     await this.runCycle({ discover: true });
     this.refreshWidget(true);
   }
 
   async applyConfig(config) {
     const previousKey = this.config?.apiKey;
+    const previousDatum = this.config?.datum;
     this.config = config;
+    if (previousDatum !== undefined && config.datum !== previousDatum) {
+      // New heights wanted at once, whatever the minimum gap after a request.
+      for (const key of [...this.nextAttempt.keys()].filter((k) => k.startsWith('place:'))) {
+        this.nextAttempt.delete(key);
+      }
+    }
     if (config.apiKey !== previousKey) {
       // A new key: everything refused or postponed is tried again.
       this.keyRefused = false;
@@ -261,8 +273,9 @@ export class Monitor {
         ) ?? null
       );
     } catch (err) {
+      // Keep the house known so far: losing it would drop its predictions.
       logger.warn(`Cannot read the houses of Gladys: ${err.message}`);
-      return null;
+      return this.house;
     }
   }
 
@@ -374,7 +387,8 @@ export class Monitor {
     }
     await this.save();
     await this.applyStatus();
-    const places = this.places.length;
+    // Only the created places cost credits.
+    const places = this.created().length;
     const monthly = places * Math.ceil(30.4 / this.config.refreshDays);
     const ok = render(ACCOUNT, 'ok', (language) => ({
       available: account.available === null ? '?' : formatNumber(account.available, language, 0),
@@ -416,17 +430,23 @@ export class Monitor {
     }
     if (this.outage || this.rateLimited) {
       // WorldTides is down or rate-limiting: the other places wait too.
-      this.nextAttempt.set(key, this.nextAttempt.get('rate') ?? now + this.timings.retryMs);
+      this.nextAttempt.set(
+        key,
+        this.rateLimited ? this.nextAttempt.get('rate') : now + this.timings.retryMs,
+      );
       return;
     }
     this.attempts += 1;
+    // Read before the request: a configuration saved meanwhile must not label
+    // these heights with another datum.
+    const datum = this.config.datum;
     let result;
     try {
       result = await this.api.extremes({
         key: this.config.apiKey,
         lat: place.lat,
         lon: place.lon,
-        datum: this.config.datum,
+        datum,
         start: now - BACK_MS,
       });
     } catch (err) {
@@ -441,19 +461,25 @@ export class Monitor {
       this.failed(`request:${place.id}`, `Place ${place.name}: WorldTides gives no tide there`);
       return;
     }
-    this.nextAttempt.delete(key);
+    // A minimum gap after any answer: an answer shorter than expected must
+    // not be asked again every minute (one credit each time).
+    if (this.config.datum === datum) {
+      this.nextAttempt.set(key, now + this.timings.minGapMs);
+    } else {
+      this.nextAttempt.delete(key);
+    }
     this.recovered(`request:${place.id}`, `Place ${place.name}: WorldTides gives its tides again`);
-    if (result.datum && result.datum !== this.config.datum) {
+    if (result.datum && result.datum !== datum) {
       this.failed(
         `datum:${place.id}`,
-        `Place ${place.name}: datum ${this.config.datum} not available, heights above ${result.datum}`,
+        `Place ${place.name}: datum ${datum} not available, heights above ${result.datum}`,
       );
     }
     this.data.places[place.id] = {
       extremes: result.extremes,
       fetchedAt: now,
-      requestDatum: this.config.datum,
-      datum: result.datum ?? this.config.datum,
+      requestDatum: datum,
+      datum: result.datum ?? datum,
       station: result.station,
       atlas: result.atlas,
       copyright: result.copyright,
@@ -525,7 +551,14 @@ export class Monitor {
     await this.fireEvents(now);
     this.outage = null;
     this.rateLimited = !this.due('rate', now);
+    if (!this.rateLimited) {
+      this.nextAttempt.delete('rate');
+    }
     this.attempts = 0;
+    if (this.failures.has('devices')) {
+      // getDevices failed earlier: without the devices nothing is refreshed.
+      await this.loadDevices();
+    }
     if (this.config.apiKey && !this.keyRefused) {
       for (const place of this.created()) {
         await this.refreshPlace(place, now);
@@ -591,11 +624,13 @@ export class Monitor {
     const writes = [this.tickStore.save({ lastTick: this.data.lastTick })];
     if (this.dirty) {
       this.dirty = false;
-      // Only the followed places are kept.
+      // Only the followed places are kept (all of them while none resolves:
+      // a house not read is no reason to lose its predictions).
       const ids = new Set(this.places.map((place) => place.id));
-      const places = Object.fromEntries(
-        Object.entries(this.data.places).filter(([id]) => ids.has(id)),
-      );
+      const places =
+        ids.size === 0
+          ? this.data.places
+          : Object.fromEntries(Object.entries(this.data.places).filter(([id]) => ids.has(id)));
       writes.push(this.store.save({ places, account: this.data.account }));
     }
     return Promise.all(writes);

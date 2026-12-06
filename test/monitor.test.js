@@ -431,15 +431,16 @@ test('check_key gives the credits left, for free', async (t) => {
   const api = createApi();
   const world = await createWorld({ api });
   t.after(() => world.app.stop());
+  await create(world, BREST);
   world.clock.advance(2 * HOUR);
   const ack = await world.fake.action('check_key', {});
   assert.equal(ack.success, true);
   assert.match(
     ack.data.message.fr,
-    /^Clé valide : 1\s500 crédits restants\. Vos 1 lieu\(x\) en utilisent environ 31 par mois\. Crédits de la formule valables jusqu’au 2026-12-01\.$/u,
+    /^Clé valide : 1\s499 crédits restants\. Vos 1 lieu\(x\) en utilisent environ 31 par mois\. Crédits de la formule valables jusqu’au 2026-12-01\.$/u,
   );
-  assert.match(ack.data.message.en, /1,500 credits left/);
-  assert.equal(api.tideRequests().length, 0);
+  assert.match(ack.data.message.en, /1,499 credits left/);
+  assert.equal(api.tideRequests().length, 1);
 });
 
 test('check_key within the hour: the last answer, else a red message', async (t) => {
@@ -494,4 +495,74 @@ test('the device parameters carry the coordinates and the datum', async (t) => {
     ['LATITUDE', 'LONGITUDE', 'DATUM'],
   );
   assert.equal(device.params[0].value, String(HOUSE.latitude));
+});
+
+// --- Review guards ---------------------------------------------------------------------------
+
+test('an answer shorter than expected is not asked again every minute', async (t) => {
+  const api = createApi();
+  const v3 = api.v3.bind(api);
+  // Only 20 hours of tides in each answer.
+  api.v3 = (url) => {
+    const answer = v3(url);
+    const end = Number(url.searchParams.get('start')) + 35 * 3600;
+    answer.body.extremes = answer.body.extremes.filter((tide) => tide.dt <= end);
+    return answer;
+  };
+  const world = await createWorld({ api });
+  t.after(() => world.app.stop());
+  await create(world, BREST);
+  for (let i = 0; i < 12 * 60; i += 1) {
+    await tick(world, 1);
+  }
+  assert.equal(api.tideRequests().length, 3, 'one every 6 hours, not every minute');
+});
+
+test('a datum changed during a request does not label the heights', async (t) => {
+  const api = createApi();
+  const world = await createWorld({ api });
+  t.after(() => world.app.stop());
+  const fetch = world.monitor.api.fetch;
+  let changed = false;
+  world.monitor.api.fetch = async (input) => {
+    if (!changed && new URL(input).pathname === '/api/v3') {
+      changed = true;
+      await world.monitor.applyConfig(
+        (await import('../src/config.js')).normalizeConfig({ ...BASE_CONFIG, datum: 'MSL' }),
+      );
+    }
+    return fetch(input);
+  };
+  await create(world, BREST);
+  assert.equal(world.monitor.data.places[BREST.id].requestDatum, 'CD');
+  await tick(world, 1);
+  assert.equal(api.tideRequests().length, 2, 'asked again in MSL');
+  assert.equal(world.monitor.data.places[BREST.id].requestDatum, 'MSL');
+});
+
+test('the status is sent again after Gladys restarts', async (t) => {
+  const world = await createWorld({ config: { ...BASE_CONFIG, api_key: 'wrong' } });
+  t.after(() => world.app.stop());
+  const count = world.fake.connectionStatuses.length;
+  await world.monitor.resync(world.monitor.config);
+  assert.equal(world.fake.connectionStatuses.length, count + 1);
+  assert.equal(world.fake.connectionStatus.connected, false);
+});
+
+test('devices Gladys could not give are read again by the next cycles', async (t) => {
+  const world = await createWorld();
+  t.after(() => world.app.stop());
+  const original = world.gladys.getDevices.bind(world.gladys);
+  let fail = true;
+  world.gladys.getDevices = async () => {
+    if (fail) {
+      throw new Error('Gladys busy');
+    }
+    return original();
+  };
+  const device = await create(world, BREST);
+  assert.equal(world.fake.lastState(featureId(device, 'level')), undefined);
+  fail = false;
+  await tick(world, 1);
+  assert.notEqual(world.fake.lastState(featureId(device, 'level')), undefined);
 });

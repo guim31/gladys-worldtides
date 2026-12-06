@@ -72,7 +72,8 @@ export async function getJson(fetchImpl, url, { timeoutMs = 30000, now = Date.no
     // An HTML error page.
   }
   // WorldTides repeats the status in the body: trust the worse of the two.
-  const status = response.status !== 200 ? response.status : Number(body?.status ?? 200);
+  const inBody = Number(body?.status ?? 200);
+  const status = response.status !== 200 ? response.status : Number.isFinite(inBody) ? inBody : 200;
   if (status !== 200) {
     const apiMessage = typeof body?.error === 'string' ? body.error.slice(0, 200) : null;
     throw new HttpError(
