@@ -1,61 +1,179 @@
-# Demo Devices Template
+# WorldTides
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+Brings the **tide predictions of WorldTides** into Gladys, for **any point of the oceans**: the
+next high and low tides, the water level now, whether the tide is rising or falling, the tidal
+range, and scene triggers before a tide or when the water crosses a threshold. WorldTides needs an
+**API key**, paid by the credit (see [Credits and costs](#data-sources-and-quotas)).
+
+Other integrations cover some coasts for free: **Marées France** by William-De71 (French harbours,
+with the coefficients), **NOAA Tides** (United States) and **Marégraphes** (water level measured
+by the SHOM tide gauges in France). WorldTides is meant for the rest of the world: Africa, Asia,
+Oceania, South America, islands, or a beach between two harbours.
+
+> **Not for navigation.** Predictions are astronomical: wind, pressure and river flow can move the
+> real water level well away from them. The integration depends on your Gladys, your Internet
+> access and a paid service. Use the official tide tables and the warnings of your country for
+> anything that matters. This integration is not affiliated with WorldTides.
+>
+> **Developed without a WorldTides key: feedback welcome.** It was built from the API
+> documentation and tested against a faithful fake server and the real answers of the service to
+> an invalid key.
 
 ## What you get
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+- **One device per place** you follow, named "Tide <place>": the **water level** now, the
+  **tide** (rising or falling), the **next tide** as a sentence ("High tide at 5:39 PM (6.37 m)"),
+  the **minutes to the next high tide** and **to the next low tide**, their **heights**, and the
+  **tidal range** of the next high tide (its height minus the low tide before it).
+- Heights above the **datum** of your choice (chart datum by default), in **metres or feet**.
+- Three **scene triggers**: a high or low tide (at its time or up to 6 hours before), and the
+  water rising **above a threshold** or falling **below a threshold** (at that time or up to 6
+  hours before).
+- A **scene action** that gives the next tide to the following actions (time, height, sentence).
+- A **dashboard widget**: the tide curve with its high and low tides, the next four tides and
+  the next crossings of your thresholds.
+- A **"Check the key"** button: is the key valid, how many credits are left.
+
+## Requirements
+
+- Gladys Assistant **5.1.0** or later (widget, scene triggers and action).
+- A **WorldTides account and its API key**: register on worldtides.info, the key is shown in your
+  account.
+- Internet access from Gladys to `www.worldtides.info`.
+- The location of your house in Gladys, only if you leave the places empty.
 
 ## Configuration
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+### Settings
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+- **API key**: the key of your WorldTides account.
+- **Places**: one per line, or separated by `;`, written `name: latitude, longitude` with a
+  decimal point, 5 at most: `Saint-Malo: 48.64, -2.03`. The name is yours: it names the device
+  and the thresholds. Empty: the location of your house in Gladys. WorldTides uses the nearest
+  tide station when there is one, else its global tide model.
+- **Datum of the heights**: the zero of the heights. **Chart datum (CD)**, the default, gives the
+  heights of the tide tables and of the charts. Also LAT, MLLW, MLW and MSL (mean sea level:
+  negative heights at low tide). Where the chosen datum does not exist, WorldTides uses another
+  one: the widget names the datum really used. A change costs one credit per place.
+- **Requests**: every day (default), or every 2, 3 or 4 days. One request covers 7 days.
+- **Units**: metres (default) or feet. Gladys freezes the unit of a feature when the device is
+  created: after a change, click **Update** on the devices in the Discover tab.
+- **Upper threshold** and **Lower threshold**: for the threshold triggers and the widget, in the
+  units and the datum above. One level for every place (`4.5`), one per place
+  (`Saint-Malo=11; Dakar=1.2`, with the names of the places), or both.
+- **Language of the texts**: of the device and feature names (frozen at creation) and of the texts
+  sent to the scenes. French by default.
 
-## Actions
+Save, open the **Discover** tab and create the devices you want. WorldTides is asked only for
+the places whose device is created: a place left in the Discover tab costs nothing.
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+### Checking the key
 
-## Scenes
+The **Check the key** button asks the free account endpoint of WorldTides: it says whether the
+key is valid, how many credits are left and how many your places use a month. WorldTides allows
+one check an hour: within the hour, the button gives the last answer.
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+## Devices
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+| Feature               | Type     | Notes                                        |
+| --------------------- | -------- | -------------------------------------------- |
+| Water level           | level    | now, interpolated between the high/low tides |
+| Tide                  | text     | Rising / Falling                             |
+| Next tide             | text     | "High tide at 5:39 PM (6.37 m)"              |
+| Next high tide in     | duration | minutes                                      |
+| Next high tide height | level    |                                              |
+| Next low tide in      | duration | minutes                                      |
+| Next low tide height  | level    |                                              |
+| Tidal range           | level    | next high tide minus the low tide before it  |
 
-## Dashboard
+The states are refreshed every minute by the integration itself (the countdowns move every
+minute). The water level between a high and a low tide follows the cosine curve of the tide
+tables: exact at the high and low tides, a few centimetres off in between. Times are shown in the
+timezone of your Gladys, whatever the timezone of the place.
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+There is **no tide coefficient**: the French coefficient is defined for Brest by the SHOM and has
+no meaning elsewhere. For the French coasts, use Marées France. The tidal range tells spring and
+neap tides apart anywhere.
+
+## Dashboard widget
+
+**Next tides**: for the place chosen in its settings (or the first one created), its name in
+Gladys and the trend, the water level and the tidal range as live tiles, the curve from 2 hours
+ago to 22 hours ahead with its high and low tides and a "now" marker, the next four tides, the
+next time each threshold is crossed (in orange within 6 hours), and a link to WorldTides. The
+**Hide** setting removes the curve, the tides, the thresholds or the button.
+
+## Scene triggers
+
+- **Tide: high or low tide**: choose the place, high tide, low tide or both, and when: at the time
+  of the tide, or 15, 30, 45 minutes, 1, 1.5, 2, 3, 4 or 6 hours before. The scene receives the
+  place, the tide, its time, its height, the unit and a ready-made sentence.
+- **Tide: water above the threshold**: the predicted level rises above the upper threshold of the
+  place: at that time, or 15, 30 minutes, 1, 2, 3 or 6 hours before. The scene receives the time
+  of the crossing, the threshold, the unit and a sentence ("The water reaches 4.50 m in 30 min at
+  Saint-Malo, 2:05 PM").
+- **Tide: water below the threshold**: the same when the level falls below the lower threshold.
+
+Unlike a condition on the **Water level** feature, these triggers come **before** the crossing,
+from the predictions.
+
+## Scene action
+
+**Tide: get the next tide**: for a place, the next high tide, low tide or either. The following
+actions can use its time, its height, the minutes until it, the water level now, the trend and a
+sentence ("High tide at 5:39 PM (6.37 m)").
+
+## Scene examples
+
+- **Fishing on foot**: trigger "Tide: high or low tide", low tide, 2 hours before → send the
+  sentence of the trigger to your phone.
+- **Slipway**: trigger "Tide: water above the threshold" (upper threshold 4 m), 30 minutes before
+  → "the boat can go out soon".
+- **Mooring**: trigger "Tide: water below the threshold" (lower threshold 1.5 m), 1 hour before →
+  remind the family to move the boat.
+- **Morning briefing**: at 7 AM, action "Tide: get the next tide", then send its sentence with the
+  weather.
+
+## Data sources and quotas
+
+- Data: **WorldTides** (Brainware LLC), API v3 `www.worldtides.info/api/v3`, from the tide stations
+  and global tide models it combines. The notice WorldTides asks to reproduce: "Tidal data
+  retrieved from www.worldtides.info. Copyright (c) 2014-2026 Brainware LLC. Licensed for use of
+  individual spatial coordinates on behalf of/by an end-user." (with the copyrights of the
+  sources of each place, given in every answer).
+- **Credits**: the API is paid by the credit. One request for the high and low tides of 7 days
+  costs **one credit**. The integration asks for **one request per created place per day** by
+  default (about 31 credits a month per place), or every 2, 3 or 4 days (16, 11 or 8 credits);
+  the heights in between are computed locally rather than bought (they would cost a second
+  credit). A change of datum costs one credit per place; a restart costs nothing (the predictions
+  are kept in `/data`). The account check is free.
+- **Prices** (worldtides.info, December 2026): a few credits are offered at registration; the
+  individual plan gives 1,000 credits a year for a few dollars, enough for 2 places asked every
+  day; monthly plans and prepaid credits exist. Check the current prices on the site.
+- WorldTides licenses each request for one end user: the integration only serves your Gladys.
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+- **"Enter your WorldTides API key"**: the key field is empty.
+- **"WorldTides refuses the API key"**: copy the key again from your account. Nothing is asked
+  until the key changes.
+- **"Your WorldTides account has no credits left"**: buy credits; the integration tries again
+  every 6 hours, and the predictions already known keep running for several days.
+- **"WorldTides does not answer"**: the service is down or unreachable; asked again every 30
+  minutes. When WorldTides limits the requests (HTTP 429), the integration waits the time it
+  asks.
+- **"Unreadable place"**: write `name: latitude, longitude` with a decimal point.
+- **No value for a place inland**: WorldTides has no tide there; asked again the next day.
+- **Heights in metres after choosing feet**: click **Update** on the device in the Discover tab.
+- Detailed logs: set `LOG_LEVEL=debug` on the container. The key and the coordinates are never
+  logged.
+
+## Limits
+
+- Paid service: no key, no tides.
+- Predictions only: no measured water level, no surge, no currents.
+- No tide coefficient (see Devices).
+- The level between a high and a low tide is interpolated.
+- 5 places at most.
+- Not for navigation: astronomical predictions, without wind or pressure.
+- This integration is not affiliated with WorldTides.

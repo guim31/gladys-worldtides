@@ -1,0 +1,5 @@
+{
+  "recorded": "Answers of www.worldtides.info to an invalid key, recorded on 2026-12-06",
+  "v3InvalidKey": { "httpStatus": 400, "body": { "status": 400, "error": "API key is invalid" } },
+  "accountInvalidKey": { "httpStatus": 403, "body": { "status": 403, "error": "Invalid API key" } }
+}
