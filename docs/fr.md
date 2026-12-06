@@ -1,67 +1,194 @@
-# Template de démonstration
+# WorldTides
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Apporte dans Gladys les **prédictions de marée de WorldTides**, en **n'importe quel point des
+océans** : les prochaines pleines et basses mers, la hauteur d'eau du moment, la marée montante ou
+descendante, le marnage, et des déclencheurs de scène avant une marée ou quand l'eau franchit un
+seuil. WorldTides demande une **clé d'API**, payante au crédit (voir
+[Crédits et coûts](#sources-des-données-et-quotas)).
+
+D'autres intégrations couvrent certaines côtes gratuitement : **Marées France** de William-De71
+(ports français, avec les coefficients), **NOAA Tides** (États-Unis) et **Marégraphes** (hauteur
+d'eau mesurée par les marégraphes du SHOM en France). WorldTides sert pour le reste du monde :
+Afrique, Asie, Océanie, Amérique du Sud, îles, ou une plage entre deux ports.
+
+> **Pas pour la navigation.** Les prédictions sont astronomiques : le vent, la pression et le débit
+> des fleuves peuvent écarter beaucoup la hauteur réelle. L'intégration dépend de votre Gladys, de
+> votre accès à Internet et d'un service payant. Pour tout ce qui compte, utilisez les annuaires
+> de marée officiels et les alertes de votre pays. Cette intégration est non affiliée à
+> WorldTides.
+>
+> **Développée sans clé WorldTides : vos retours sont bienvenus.** Elle a été écrite d'après la
+> documentation de l'API et testée contre un faux serveur fidèle et les vraies réponses du service
+> à une clé invalide.
 
 ## Ce que vous obtenez
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+- **Un appareil par lieu** suivi, nommé « Marée <lieu> » : la **hauteur d'eau** du moment, la
+  **marée** (montante ou descendante), la **prochaine marée** en phrase (« Pleine mer à 17:39
+  (6,37 m) »), les **minutes avant la prochaine pleine mer** et **avant la prochaine basse mer**,
+  leurs **hauteurs**, et le **marnage** de la prochaine pleine mer (sa hauteur moins celle de la
+  basse mer qui la précède).
+- Des hauteurs au-dessus du **référentiel** de votre choix (zéro des cartes par défaut), en
+  **mètres ou en pieds**.
+- Trois **déclencheurs de scène** : une pleine ou une basse mer (à son heure ou jusqu'à 6 heures
+  avant), et l'eau qui monte **au-dessus d'un seuil** ou descend **sous un seuil** (à ce moment-là
+  ou jusqu'à 6 heures avant).
+- Une **action de scène** qui donne la prochaine marée aux actions suivantes (heure, hauteur,
+  phrase).
+- Un **widget de tableau de bord** : la courbe de marée avec ses pleines et basses mers, les
+  quatre prochaines marées et les prochains passages de vos seuils.
+- Un bouton **« Vérifier la clé »** : la clé est-elle valide, combien de crédits restent.
+
+## Prérequis
+
+- Gladys Assistant **5.1.0** ou plus récent (widget, déclencheurs et action de scène).
+- Un **compte WorldTides et sa clé d'API** : inscrivez-vous sur worldtides.info, la clé est
+  affichée dans votre compte.
+- Un accès à Internet depuis Gladys vers `www.worldtides.info`.
+- La position de votre maison dans Gladys, seulement si vous laissez les lieux vides.
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+### Réglages
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+- **Clé d'API** : la clé de votre compte WorldTides.
+- **Lieux** : un par ligne, ou séparés par `;`, sous la forme `nom : latitude, longitude` avec un
+  point décimal, 5 au plus : `Saint-Malo : 48.64, -2.03`. Le nom est le vôtre : il nomme
+  l'appareil et sert aux seuils. Vide : la position de votre maison dans Gladys. WorldTides
+  utilise la station de marée la plus proche s'il y en a une, sinon son modèle de marée mondial.
+- **Référentiel des hauteurs** : le zéro des hauteurs. Le **zéro des cartes (CD)**, par défaut,
+  donne les hauteurs des annuaires de marée et des cartes. Aussi LAT, MLLW, MLW et MSL (niveau
+  moyen : hauteurs négatives à basse mer). Là où le référentiel choisi n'existe pas, WorldTides en
+  utilise un autre : le widget indique celui vraiment utilisé. Un changement coûte un crédit par
+  lieu.
+- **Requêtes** : tous les jours (par défaut), ou tous les 2, 3 ou 4 jours. Une requête couvre 7
+  jours.
+- **Unités** : mètres (par défaut) ou pieds. Gladys fige l'unité d'une fonctionnalité à la
+  création de l'appareil : après un changement, cliquez sur **Mettre à jour** sur les appareils
+  dans l'onglet Découverte.
+- **Seuil haut** et **Seuil bas** : pour les déclencheurs de seuil et le widget, dans les unités et
+  le référentiel ci-dessus. Un seuil pour tous les lieux (`4,5`), un par lieu
+  (`Saint-Malo=11 ; Dakar=1,2`, avec les noms des lieux), ou les deux.
+- **Langue des textes** : des noms d'appareils et de fonctionnalités (figés à la création) et des
+  textes envoyés aux scènes. Français par défaut.
 
-## Actions
+Enregistrez, ouvrez l'onglet **Découverte** et créez les appareils voulus. WorldTides n'est
+interrogé que pour les lieux dont l'appareil est créé : un lieu laissé dans l'onglet Découverte ne
+coûte rien.
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+### Vérifier la clé
 
-## Scènes
+Le bouton **Vérifier la clé** interroge le point d'accès gratuit du compte WorldTides : il dit si
+la clé est valide, combien de crédits restent et combien vos lieux en utilisent par mois.
+WorldTides permet une vérification par heure : dans l'heure, le bouton redonne la dernière
+réponse.
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+## Appareils
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+| Fonctionnalité                     | Type   | Remarques                                       |
+| ---------------------------------- | ------ | ----------------------------------------------- |
+| Hauteur d'eau                      | niveau | maintenant, interpolée entre pleine/basse mer   |
+| Marée                              | texte  | Montante / Descendante                          |
+| Prochaine marée                    | texte  | « Pleine mer à 17:39 (6,37 m) »                 |
+| Prochaine pleine mer dans          | durée  | minutes                                         |
+| Hauteur de la prochaine pleine mer | niveau |                                                 |
+| Prochaine basse mer dans           | durée  | minutes                                         |
+| Hauteur de la prochaine basse mer  | niveau |                                                 |
+| Marnage                            | niveau | prochaine pleine mer moins la basse mer d'avant |
 
-## Tableau de bord
+Les états sont rafraîchis chaque minute par l'intégration elle-même (les comptes à rebours
+avancent chaque minute). Entre une pleine et une basse mer, la hauteur d'eau suit la courbe en
+cosinus des annuaires : exacte aux pleines et basses mers, à quelques centimètres près entre les
+deux. Les heures sont données dans le fuseau de votre Gladys, quel que soit celui du lieu.
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+Il n'y a **pas de coefficient de marée** : le coefficient français est défini pour Brest par le
+SHOM et n'a pas de sens ailleurs. Pour les côtes françaises, utilisez Marées France. Le marnage
+distingue partout vives-eaux et mortes-eaux.
+
+## Widget du tableau de bord
+
+**Prochaines marées** : pour le lieu choisi dans ses réglages (ou le premier créé), son nom dans
+Gladys et la tendance, la hauteur d'eau et le marnage en tuiles en direct, la courbe de 2 heures
+avant à 22 heures après avec ses pleines et basses mers et un repère « maintenant », les quatre
+prochaines marées, le prochain passage de chaque seuil (en orange à moins de 6 heures), et un
+lien vers WorldTides. Le réglage **Masquer** retire la courbe, les marées, les seuils ou le
+bouton.
+
+## Déclencheurs de scène
+
+- **Marée : pleine ou basse mer** : choisissez le lieu, pleine mer, basse mer ou les deux, et
+  quand : à l'heure de la marée, ou 15, 30, 45 minutes, 1, 1 h 30, 2, 3, 4 ou 6 heures avant. La
+  scène reçoit le lieu, la marée, son heure, sa hauteur, l'unité et une phrase toute prête.
+- **Marée : eau au-dessus du seuil** : la hauteur prédite monte au-dessus du seuil haut du lieu :
+  à ce moment-là, ou 15, 30 minutes, 1, 2, 3 ou 6 heures avant. La scène reçoit l'heure du
+  passage, le seuil, l'unité et une phrase (« L'eau atteint 4,50 m dans 30 min à Saint-Malo,
+  14:05 »).
+- **Marée : eau sous le seuil** : de même quand la hauteur descend sous le seuil bas.
+
+À la différence d'une condition sur la fonctionnalité **Hauteur d'eau**, ces déclencheurs arrivent
+**avant** le passage, d'après les prédictions.
+
+## Action de scène
+
+**Marée : obtenir la prochaine marée** : pour un lieu, la prochaine pleine mer, basse mer ou l'une
+des deux. Les actions suivantes peuvent utiliser son heure, sa hauteur, les minutes avant elle, la
+hauteur d'eau du moment, la tendance et une phrase (« Pleine mer à 17:39 (6,37 m) »).
+
+## Exemples de scènes
+
+- **Pêche à pied** : déclencheur « Marée : pleine ou basse mer », basse mer, 2 heures avant →
+  envoyer la phrase du déclencheur sur votre téléphone.
+- **Cale de mise à l'eau** : déclencheur « Marée : eau au-dessus du seuil » (seuil haut 4 m), 30
+  minutes avant → « le bateau pourra bientôt sortir ».
+- **Mouillage** : déclencheur « Marée : eau sous le seuil » (seuil bas 1,5 m), 1 heure avant →
+  rappeler à la famille de déplacer le bateau.
+- **Point du matin** : à 7 h, action « Marée : obtenir la prochaine marée », puis envoyer sa phrase
+  avec la météo.
+
+## Sources des données et quotas
+
+- Données : **WorldTides** (Brainware LLC), API v3 `www.worldtides.info/api/v3`, à partir des
+  stations de marée et des modèles mondiaux qu'il combine. La mention que WorldTides demande de
+  reproduire : « Tidal data retrieved from www.worldtides.info. Copyright (c) 2014-2026 Brainware
+  LLC. Licensed for use of individual spatial coordinates on behalf of/by an end-user. » (avec les
+  droits des sources de chaque lieu, donnés dans chaque réponse).
+- **Crédits** : l'API se paie au crédit. Une requête pour les pleines et basses mers de 7 jours
+  coûte **un crédit**. L'intégration fait **une requête par lieu créé et par jour** par défaut
+  (environ 31 crédits par mois et par lieu), ou tous les 2, 3 ou 4 jours (16, 11 ou 8 crédits) ;
+  les hauteurs intermédiaires sont calculées sur place plutôt qu'achetées (elles coûteraient un
+  second crédit). Un changement de référentiel coûte un crédit par lieu ; un redémarrage ne coûte
+  rien (les prédictions sont gardées dans `/data`). La vérification du compte est gratuite.
+- **Prix** (worldtides.info, décembre 2026) : quelques crédits sont offerts à l'inscription ; la
+  formule individuelle donne 1 000 crédits par an pour quelques dollars, de quoi suivre 2 lieux
+  tous les jours ; il existe des abonnements mensuels et des crédits prépayés. Vérifiez les prix
+  actuels sur le site.
+- WorldTides accorde chaque requête pour un seul utilisateur final : l'intégration ne sert que
+  votre Gladys.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- **« Saisissez votre clé d'API WorldTides »** : le champ de la clé est vide.
+- **« WorldTides refuse la clé d'API »** : recopiez la clé depuis votre compte. Rien n'est demandé
+  tant que la clé ne change pas.
+- **« Votre compte WorldTides n'a plus de crédits »** : achetez des crédits ; l'intégration
+  réessaie toutes les 6 heures, et les prédictions déjà connues tiennent plusieurs jours.
+- **« WorldTides ne répond pas »** : le service est en panne ou injoignable ; nouvelle demande
+  toutes les 30 minutes. Quand WorldTides limite les requêtes (HTTP 429), l'intégration attend le
+  temps qu'il demande.
+- **« Lieu illisible »** : écrivez `nom : latitude, longitude` avec un point décimal.
+- **Aucune valeur pour un lieu à l'intérieur des terres** : WorldTides n'y a pas de marée ;
+  nouvelle demande le lendemain.
+- **Hauteurs en mètres après avoir choisi les pieds** : cliquez sur **Mettre à jour** sur
+  l'appareil dans l'onglet Découverte.
+- Journaux détaillés : `LOG_LEVEL=debug` sur le conteneur. La clé et les coordonnées n'y
+  apparaissent jamais.
+
+## Limites
+
+- Service payant : sans clé, pas de marées.
+- Prédictions seulement : ni hauteur mesurée, ni surcote, ni courants.
+- Pas de coefficient de marée (voir Appareils).
+- La hauteur entre une pleine et une basse mer est interpolée.
+- 5 lieux au plus.
+- Pas pour la navigation : prédictions astronomiques, sans vent ni pression.
+- Cette intégration est non affiliée à WorldTides.

@@ -1,177 +1,1204 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "WorldTides",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Tides anywhere in the world with WorldTides: high and low tides, water level, alerts.",
+    "fr": "Les marées partout dans le monde avec WorldTides : pleines et basses mers, hauteur d’eau, alertes.",
+    "de": "Gezeiten weltweit mit WorldTides: Hoch- und Niedrigwasser, Wasserstand, Warnungen.",
+    "es": "Mareas en todo el mundo con WorldTides: pleamares, bajamares, nivel del agua y alertas."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-worldtides:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-worldtides/main/cover.png",
+  "categories": ["environment"],
+  "transports": ["cloud"],
+  "location": true,
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your WorldTides account",
+        "fr": "Votre compte WorldTides",
+        "de": "Dein WorldTides-Konto",
+        "es": "Su cuenta de WorldTides"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "WorldTides predicts the tides at any point of the oceans. Its API is paid by the credit: one request a day per place costs about 31 credits a month, a few credits are free at registration.",
+        "fr": "WorldTides prédit les marées en tout point des océans. Son API se paie au crédit : une requête par jour et par lieu coûte environ 31 crédits par mois ; quelques crédits sont offerts à l’inscription.",
+        "de": "WorldTides sagt die Gezeiten an jedem Punkt der Ozeane voraus. Die API wird pro Credit bezahlt: eine Anfrage pro Tag und Ort kostet etwa 31 Credits im Monat, ein paar Credits gibt es bei der Anmeldung gratis.",
+        "es": "WorldTides predice las mareas en cualquier punto de los océanos. Su API se paga por créditos: una solicitud al día por lugar cuesta unos 31 créditos al mes; al registrarse se regalan algunos créditos."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://www.worldtides.info/register",
+          "label": {
+            "en": "Get a WorldTides key",
+            "fr": "Obtenir une clé WorldTides",
+            "de": "WorldTides-Schlüssel holen",
+            "es": "Obtener una clave de WorldTides"
+          }
+        },
+        {
+          "url": "https://www.worldtides.info/developer",
+          "label": {
+            "en": "Prices of the credits",
+            "fr": "Prix des crédits",
+            "de": "Preise der Credits",
+            "es": "Precios de los créditos"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "key": "api_key",
+      "type": "secret",
       "required": false,
-      "default": "celsius",
+      "label": {
+        "en": "API key",
+        "fr": "Clé d’API",
+        "de": "API-Schlüssel",
+        "es": "Clave de API"
+      },
+      "description": {
+        "en": "Shown in your account on worldtides.info. \"Check the key\" below shows the credits left.",
+        "fr": "Affichée dans votre compte sur worldtides.info. « Vérifier la clé » ci-dessous donne les crédits restants.",
+        "de": "Steht in deinem Konto auf worldtides.info. „Schlüssel prüfen“ unten zeigt das restliche Guthaben.",
+        "es": "Aparece en su cuenta de worldtides.info. «Comprobar la clave» le muestra los créditos restantes."
+      }
+    },
+    {
+      "key": "locations",
+      "type": "string",
+      "required": false,
+      "default": "",
+      "label": {
+        "en": "Places",
+        "fr": "Lieux",
+        "de": "Orte",
+        "es": "Lugares"
+      },
+      "description": {
+        "en": "One per line or separated by \";\": name: latitude, longitude (decimal point), 5 at most. Empty: your house.",
+        "fr": "Un par ligne ou séparés par « ; » : nom : latitude, longitude (point décimal), 5 au plus. Vide : votre maison.",
+        "de": "Einer pro Zeile oder durch „;“ getrennt: Name: Breitengrad, Längengrad (Dezimalpunkt), höchstens 5. Leer: dein Haus.",
+        "es": "Uno por línea o separados por «;»: nombre: latitud, longitud (punto decimal), 5 como máximo. Vacío: su casa."
+      },
+      "placeholder": {
+        "en": "e.g. Saint-Malo: 48.64, -2.03",
+        "fr": "ex. Saint-Malo : 48.64, -2.03",
+        "de": "z. B. Saint-Malo: 48.64, -2.03",
+        "es": "p. ej. Saint-Malo: 48.64, -2.03"
+      }
+    },
+    {
+      "key": "datum",
+      "type": "select",
+      "required": false,
+      "default": "CD",
+      "label": {
+        "en": "Datum of the heights",
+        "fr": "Référentiel des hauteurs",
+        "de": "Bezugsniveau der Höhen",
+        "es": "Nivel de referencia de las alturas"
+      },
+      "description": {
+        "en": "Zero of the heights. Chart datum gives the heights of the tide tables. A change costs one credit per place.",
+        "fr": "Le zéro des hauteurs. Le zéro des cartes donne les hauteurs des annuaires de marée. Un changement coûte un crédit par lieu.",
+        "de": "Der Nullpunkt der Höhen. Seekartennull gibt die Höhen der Gezeitentafeln. Eine Änderung kostet einen Credit pro Ort.",
+        "es": "El cero de las alturas. El cero hidrográfico da las alturas de los anuarios de mareas. Un cambio cuesta un crédito por lugar."
+      },
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "CD",
+          "label": {
+            "en": "Chart datum (CD)",
+            "fr": "Zéro des cartes (CD)",
+            "de": "Seekartennull (CD)",
+            "es": "Cero hidrográfico (CD)"
+          }
+        },
+        {
+          "value": "LAT",
+          "label": {
+            "en": "Lowest astronomical tide (LAT)",
+            "fr": "Plus basse mer astronomique (LAT)",
+            "de": "Niedrigstes Gezeitenniedrigwasser (LAT)",
+            "es": "Bajamar astronómica mínima (LAT)"
+          }
+        },
+        {
+          "value": "MLLW",
+          "label": {
+            "en": "Mean lower low water (MLLW)",
+            "fr": "Moyenne des basses mers inférieures (MLLW)",
+            "de": "Mittleres unteres Niedrigwasser (MLLW)",
+            "es": "Media de las bajamares inferiores (MLLW)"
+          }
+        },
+        {
+          "value": "MLW",
+          "label": {
+            "en": "Mean low water (MLW)",
+            "fr": "Basse mer moyenne (MLW)",
+            "de": "Mittleres Niedrigwasser (MLW)",
+            "es": "Bajamar media (MLW)"
+          }
+        },
+        {
+          "value": "MSL",
+          "label": {
+            "en": "Mean sea level (MSL)",
+            "fr": "Niveau moyen de la mer (MSL)",
+            "de": "Mittlerer Meeresspiegel (MSL)",
+            "es": "Nivel medio del mar (MSL)"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
-      },
+      "key": "refresh_days",
+      "type": "select",
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "1",
+      "label": {
+        "en": "Requests",
+        "fr": "Requêtes",
+        "de": "Anfragen",
+        "es": "Solicitudes"
+      },
+      "description": {
+        "en": "One request per place (one credit) covers 7 days. Fewer requests save credits; more follow the corrections of WorldTides.",
+        "fr": "Une requête par lieu (un crédit) couvre 7 jours. Moins de requêtes économisent des crédits ; plus suivent les corrections de WorldTides.",
+        "de": "Eine Anfrage pro Ort (ein Credit) deckt 7 Tage ab. Weniger Anfragen sparen Credits; mehr folgen den Korrekturen von WorldTides.",
+        "es": "Una solicitud por lugar (un crédito) cubre 7 días. Menos solicitudes ahorran créditos; más siguen las correcciones de WorldTides."
+      },
+      "options": [
+        {
+          "value": "1",
+          "label": {
+            "en": "Every day (about 31 credits a month per place)",
+            "fr": "Tous les jours (environ 31 crédits par mois et par lieu)",
+            "de": "Jeden Tag (etwa 31 Credits im Monat pro Ort)",
+            "es": "Cada día (unos 31 créditos al mes por lugar)"
+          }
+        },
+        {
+          "value": "2",
+          "label": {
+            "en": "Every 2 days (about 16 credits)",
+            "fr": "Tous les 2 jours (environ 16 crédits)",
+            "de": "Alle 2 Tage (etwa 16 Credits)",
+            "es": "Cada 2 días (unos 16 créditos)"
+          }
+        },
+        {
+          "value": "3",
+          "label": {
+            "en": "Every 3 days (about 11 credits)",
+            "fr": "Tous les 3 jours (environ 11 crédits)",
+            "de": "Alle 3 Tage (etwa 11 Credits)",
+            "es": "Cada 3 días (unos 11 créditos)"
+          }
+        },
+        {
+          "value": "4",
+          "label": {
+            "en": "Every 4 days (about 8 credits)",
+            "fr": "Tous les 4 jours (environ 8 crédits)",
+            "de": "Alle 4 Tage (etwa 8 Credits)",
+            "es": "Cada 4 días (unos 8 créditos)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "units",
+      "type": "select",
+      "required": false,
+      "default": "metric",
+      "label": {
+        "en": "Units",
+        "fr": "Unités",
+        "de": "Einheiten",
+        "es": "Unidades"
+      },
+      "description": {
+        "en": "Of the heights. After a change, click \"Update\" on the devices in the Discover tab.",
+        "fr": "Des hauteurs. Après un changement, cliquez sur « Mettre à jour » sur les appareils dans l’onglet Découverte.",
+        "de": "Der Höhen. Klicke nach einer Änderung im Tab „Entdecken“ bei den Geräten auf „Aktualisieren“.",
+        "es": "De las alturas. Tras un cambio, pulse «Actualizar» en los dispositivos de la pestaña Descubrir."
+      },
+      "options": [
+        {
+          "value": "metric",
+          "label": {
+            "en": "Metres",
+            "fr": "Mètres",
+            "de": "Meter",
+            "es": "Metros"
+          }
+        },
+        {
+          "value": "imperial",
+          "label": {
+            "en": "Feet",
+            "fr": "Pieds",
+            "de": "Fuß",
+            "es": "Pies"
+          }
+        }
+      ]
+    },
+    {
+      "key": "level_above",
+      "type": "string",
+      "required": false,
+      "default": "",
+      "label": {
+        "en": "Upper threshold",
+        "fr": "Seuil haut",
+        "de": "Obere Schwelle",
+        "es": "Umbral superior"
+      },
+      "description": {
+        "en": "For the trigger \"Water above the threshold\", in the units and datum above: one level (4.5) or one per place (Saint-Malo=11; Dakar=1.2).",
+        "fr": "Pour le déclencheur « Eau au-dessus du seuil », dans les unités et le référentiel ci-dessus : un seuil (4,5) ou un par lieu (Saint-Malo=11 ; Dakar=1,2).",
+        "de": "Für den Auslöser „Wasser über der Schwelle“, in den Einheiten und dem Bezugsniveau oben: eine Schwelle (4,5) oder eine pro Ort (Saint-Malo=11; Dakar=1,2).",
+        "es": "Para el disparador «Agua por encima del umbral», en las unidades y el nivel de referencia de arriba: un umbral (4,5) o uno por lugar (Saint-Malo=11; Dakar=1,2)."
+      },
+      "placeholder": {
+        "en": "e.g. Saint-Malo=11",
+        "fr": "ex. Saint-Malo=11",
+        "de": "z. B. Saint-Malo=11",
+        "es": "p. ej. Saint-Malo=11"
+      }
+    },
+    {
+      "key": "level_below",
+      "type": "string",
+      "required": false,
+      "default": "",
+      "label": {
+        "en": "Lower threshold",
+        "fr": "Seuil bas",
+        "de": "Untere Schwelle",
+        "es": "Umbral inferior"
+      },
+      "description": {
+        "en": "For the trigger \"Water below the threshold\", same form: one level (1.5) or one per place (Saint-Malo=3).",
+        "fr": "Pour le déclencheur « Eau sous le seuil », même forme : un seuil (1,5) ou un par lieu (Saint-Malo=3).",
+        "de": "Für den Auslöser „Wasser unter der Schwelle“, gleiche Form: eine Schwelle (1,5) oder eine pro Ort (Saint-Malo=3).",
+        "es": "Para el disparador «Agua por debajo del umbral», misma forma: un umbral (1,5) o uno por lugar (Saint-Malo=3)."
+      },
+      "placeholder": {
+        "en": "e.g. 1.5",
+        "fr": "ex. 1,5",
+        "de": "z. B. 1,5",
+        "es": "p. ej. 1,5"
+      }
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "required": false,
+      "default": "fr",
+      "label": {
+        "en": "Language of the texts",
+        "fr": "Langue des textes",
+        "de": "Sprache der Texte",
+        "es": "Idioma de los textos"
+      },
+      "description": {
+        "en": "Of the device and feature names (set when the devices are created) and of the texts sent to the scenes.",
+        "fr": "Des noms d’appareils et de fonctionnalités (fixés à la création des appareils) et des textes envoyés aux scènes.",
+        "de": "Der Geräte- und Funktionsnamen (beim Anlegen der Geräte festgelegt) und der Texte für die Szenen.",
+        "es": "De los nombres de dispositivos y funciones (fijados al crear los dispositivos) y de los textos enviados a las escenas."
+      },
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "check_key",
+      "label": {
+        "en": "Check the key",
+        "fr": "Vérifier la clé",
+        "de": "Schlüssel prüfen",
+        "es": "Comprobar la clave"
+      },
+      "description": {
+        "en": "Checks the saved key and gives the credits left, without spending any (one check an hour).",
+        "fr": "Vérifie la clé enregistrée et donne les crédits restants, sans en dépenser (une vérification par heure).",
+        "de": "Prüft den gespeicherten Schlüssel und zeigt das restliche Guthaben, ohne Credits zu verbrauchen (eine Prüfung pro Stunde).",
+        "es": "Comprueba la clave guardada y da los créditos restantes, sin gastar ninguno (una comprobación por hora)."
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "tide_upcoming",
+      "label": {
+        "en": "Tide: high or low tide",
+        "fr": "Marée : pleine ou basse mer",
+        "de": "Gezeiten: Hoch- oder Niedrigwasser",
+        "es": "Marea: pleamar o bajamar"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "At the time of a high or low tide of a place, or some time before.",
+        "fr": "À l’heure d’une pleine ou d’une basse mer d’un lieu, ou un peu avant.",
+        "de": "Zur Zeit eines Hoch- oder Niedrigwassers eines Ortes oder etwas vorher.",
+        "es": "A la hora de una pleamar o bajamar de un lugar, o un poco antes."
       },
       "fields": [
         {
-          "key": "device",
+          "key": "location",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "required": true,
+          "label": {
+            "en": "Place",
+            "fr": "Lieu",
+            "de": "Ort",
+            "es": "Lugar"
+          }
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "key": "tide",
+          "type": "select",
+          "required": false,
+          "label": {
+            "en": "Tide",
+            "fr": "Marée",
+            "de": "Gezeit",
+            "es": "Marea"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "high",
+              "label": {
+                "en": "High tide",
+                "fr": "Pleine mer",
+                "de": "Hochwasser",
+                "es": "Pleamar"
+              }
+            },
+            {
+              "value": "low",
+              "label": {
+                "en": "Low tide",
+                "fr": "Basse mer",
+                "de": "Niedrigwasser",
+                "es": "Bajamar"
+              }
+            }
+          ]
+        },
+        {
+          "key": "minutes_before",
+          "type": "select",
+          "required": true,
+          "default": "0",
+          "label": {
+            "en": "When",
+            "fr": "Quand",
+            "de": "Wann",
+            "es": "Cuándo"
+          },
+          "options": [
+            {
+              "value": "0",
+              "label": {
+                "en": "At the time of the tide",
+                "fr": "À l'heure de la marée",
+                "de": "Zur Zeit der Gezeit",
+                "es": "A la hora de la marea"
+              }
+            },
+            {
+              "value": "15",
+              "label": {
+                "en": "15 min before",
+                "fr": "15 min avant",
+                "de": "15 Min. vorher",
+                "es": "15 min antes"
+              }
+            },
+            {
+              "value": "30",
+              "label": {
+                "en": "30 min before",
+                "fr": "30 min avant",
+                "de": "30 Min. vorher",
+                "es": "30 min antes"
+              }
+            },
+            {
+              "value": "45",
+              "label": {
+                "en": "45 min before",
+                "fr": "45 min avant",
+                "de": "45 Min. vorher",
+                "es": "45 min antes"
+              }
+            },
+            {
+              "value": "60",
+              "label": {
+                "en": "1 h before",
+                "fr": "1 h avant",
+                "de": "1 Std. vorher",
+                "es": "1 h antes"
+              }
+            },
+            {
+              "value": "90",
+              "label": {
+                "en": "90 min before",
+                "fr": "90 min avant",
+                "de": "90 Min. vorher",
+                "es": "90 min antes"
+              }
+            },
+            {
+              "value": "120",
+              "label": {
+                "en": "2 h before",
+                "fr": "2 h avant",
+                "de": "2 Std. vorher",
+                "es": "2 h antes"
+              }
+            },
+            {
+              "value": "180",
+              "label": {
+                "en": "3 h before",
+                "fr": "3 h avant",
+                "de": "3 Std. vorher",
+                "es": "3 h antes"
+              }
+            },
+            {
+              "value": "240",
+              "label": {
+                "en": "4 h before",
+                "fr": "4 h avant",
+                "de": "4 Std. vorher",
+                "es": "4 h antes"
+              }
+            },
+            {
+              "value": "360",
+              "label": {
+                "en": "6 h before",
+                "fr": "6 h avant",
+                "de": "6 Std. vorher",
+                "es": "6 h antes"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "tide",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Tide (high or low)",
+            "fr": "Marée (high ou low)",
+            "de": "Gezeit (high oder low)",
+            "es": "Marea (high o low)"
+          }
+        },
+        {
+          "key": "location_name",
+          "type": "string",
+          "label": {
+            "en": "Place",
+            "fr": "Lieu",
+            "de": "Ort",
+            "es": "Lugar"
+          }
+        },
+        {
+          "key": "tide_time",
+          "type": "string",
+          "label": {
+            "en": "Time of the tide",
+            "fr": "Heure de la marée",
+            "de": "Uhrzeit der Gezeit",
+            "es": "Hora de la marea"
+          }
+        },
+        {
+          "key": "tide_datetime",
+          "type": "string",
+          "label": {
+            "en": "Date and time of the tide (ISO 8601)",
+            "fr": "Date et heure de la marée (ISO 8601)",
+            "de": "Datum und Uhrzeit der Gezeit (ISO 8601)",
+            "es": "Fecha y hora de la marea (ISO 8601)"
+          }
+        },
+        {
+          "key": "height",
+          "type": "number",
+          "label": {
+            "en": "Height (above the datum)",
+            "fr": "Hauteur (au-dessus du référentiel)",
+            "de": "Höhe (über dem Bezugsniveau)",
+            "es": "Altura (sobre el nivel de referencia)"
+          }
+        },
+        {
+          "key": "unit",
+          "type": "string",
+          "label": {
+            "en": "Unit of the heights (m or ft)",
+            "fr": "Unité des hauteurs (m ou ft)",
+            "de": "Einheit der Höhen (m oder ft)",
+            "es": "Unidad de las alturas (m o ft)"
+          }
+        },
+        {
+          "key": "summary",
+          "type": "string",
+          "label": {
+            "en": "Sentence to send",
+            "fr": "Phrase à envoyer",
+            "de": "Satz zum Senden",
+            "es": "Frase para enviar"
+          }
+        }
+      ]
+    },
+    {
+      "key": "level_above",
+      "label": {
+        "en": "Tide: water above the threshold",
+        "fr": "Marée : eau au-dessus du seuil",
+        "de": "Gezeiten: Wasser über der Schwelle",
+        "es": "Marea: agua sobre el umbral"
+      },
+      "description": {
+        "en": "The predicted level rises above the upper threshold of the configuration: at that time or some time before.",
+        "fr": "La hauteur prédite monte au-dessus du seuil haut de la configuration : à ce moment-là ou un peu avant.",
+        "de": "Der vorhergesagte Stand steigt über die obere Schwelle der Konfiguration: genau dann oder etwas vorher.",
+        "es": "El nivel previsto sube por encima del umbral superior de la configuración: en ese momento o un poco antes."
+      },
+      "fields": [
+        {
+          "key": "location",
+          "type": "select",
+          "source": "devices",
+          "required": true,
+          "label": {
+            "en": "Place",
+            "fr": "Lieu",
+            "de": "Ort",
+            "es": "Lugar"
+          }
+        },
+        {
+          "key": "minutes_before",
+          "type": "select",
+          "required": true,
+          "default": "0",
+          "label": {
+            "en": "When",
+            "fr": "Quand",
+            "de": "Wann",
+            "es": "Cuándo"
+          },
+          "options": [
+            {
+              "value": "0",
+              "label": {
+                "en": "At that time",
+                "fr": "À ce moment-là",
+                "de": "Genau dann",
+                "es": "En ese momento"
+              }
+            },
+            {
+              "value": "15",
+              "label": {
+                "en": "15 min before",
+                "fr": "15 min avant",
+                "de": "15 Min. vorher",
+                "es": "15 min antes"
+              }
+            },
+            {
+              "value": "30",
+              "label": {
+                "en": "30 min before",
+                "fr": "30 min avant",
+                "de": "30 Min. vorher",
+                "es": "30 min antes"
+              }
+            },
+            {
+              "value": "60",
+              "label": {
+                "en": "1 h before",
+                "fr": "1 h avant",
+                "de": "1 Std. vorher",
+                "es": "1 h antes"
+              }
+            },
+            {
+              "value": "120",
+              "label": {
+                "en": "2 h before",
+                "fr": "2 h avant",
+                "de": "2 Std. vorher",
+                "es": "2 h antes"
+              }
+            },
+            {
+              "value": "180",
+              "label": {
+                "en": "3 h before",
+                "fr": "3 h avant",
+                "de": "3 Std. vorher",
+                "es": "3 h antes"
+              }
+            },
+            {
+              "value": "360",
+              "label": {
+                "en": "6 h before",
+                "fr": "6 h avant",
+                "de": "6 Std. vorher",
+                "es": "6 h antes"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "location_name",
+          "type": "string",
+          "label": {
+            "en": "Place",
+            "fr": "Lieu",
+            "de": "Ort",
+            "es": "Lugar"
+          }
+        },
+        {
+          "key": "crossing_time",
+          "type": "string",
+          "label": {
+            "en": "Time the threshold is crossed",
+            "fr": "Heure du passage du seuil",
+            "de": "Uhrzeit der Schwellenüberschreitung",
+            "es": "Hora del paso del umbral"
+          }
+        },
+        {
+          "key": "crossing_datetime",
+          "type": "string",
+          "label": {
+            "en": "Date and time of the crossing (ISO 8601)",
+            "fr": "Date et heure du passage (ISO 8601)",
+            "de": "Datum und Uhrzeit des Übergangs (ISO 8601)",
+            "es": "Fecha y hora del paso (ISO 8601)"
+          }
+        },
+        {
+          "key": "threshold",
+          "type": "number",
+          "label": {
+            "en": "Threshold",
+            "fr": "Seuil",
+            "de": "Schwelle",
+            "es": "Umbral"
+          }
+        },
+        {
+          "key": "unit",
+          "type": "string",
+          "label": {
+            "en": "Unit of the heights (m or ft)",
+            "fr": "Unité des hauteurs (m ou ft)",
+            "de": "Einheit der Höhen (m oder ft)",
+            "es": "Unidad de las alturas (m o ft)"
+          }
+        },
+        {
+          "key": "summary",
+          "type": "string",
+          "label": {
+            "en": "Sentence to send",
+            "fr": "Phrase à envoyer",
+            "de": "Satz zum Senden",
+            "es": "Frase para enviar"
+          }
+        }
+      ]
+    },
+    {
+      "key": "level_below",
+      "label": {
+        "en": "Tide: water below the threshold",
+        "fr": "Marée : eau sous le seuil",
+        "de": "Gezeiten: Wasser unter der Schwelle",
+        "es": "Marea: agua bajo el umbral"
+      },
+      "description": {
+        "en": "The predicted level falls below the lower threshold of the configuration: at that time or some time before.",
+        "fr": "La hauteur prédite descend sous le seuil bas de la configuration : à ce moment-là ou un peu avant.",
+        "de": "Der vorhergesagte Stand fällt unter die untere Schwelle der Konfiguration: genau dann oder etwas vorher.",
+        "es": "El nivel previsto baja por debajo del umbral inferior de la configuración: en ese momento o un poco antes."
+      },
+      "fields": [
+        {
+          "key": "location",
+          "type": "select",
+          "source": "devices",
+          "required": true,
+          "label": {
+            "en": "Place",
+            "fr": "Lieu",
+            "de": "Ort",
+            "es": "Lugar"
+          }
+        },
+        {
+          "key": "minutes_before",
+          "type": "select",
+          "required": true,
+          "default": "0",
+          "label": {
+            "en": "When",
+            "fr": "Quand",
+            "de": "Wann",
+            "es": "Cuándo"
+          },
+          "options": [
+            {
+              "value": "0",
+              "label": {
+                "en": "At that time",
+                "fr": "À ce moment-là",
+                "de": "Genau dann",
+                "es": "En ese momento"
+              }
+            },
+            {
+              "value": "15",
+              "label": {
+                "en": "15 min before",
+                "fr": "15 min avant",
+                "de": "15 Min. vorher",
+                "es": "15 min antes"
+              }
+            },
+            {
+              "value": "30",
+              "label": {
+                "en": "30 min before",
+                "fr": "30 min avant",
+                "de": "30 Min. vorher",
+                "es": "30 min antes"
+              }
+            },
+            {
+              "value": "60",
+              "label": {
+                "en": "1 h before",
+                "fr": "1 h avant",
+                "de": "1 Std. vorher",
+                "es": "1 h antes"
+              }
+            },
+            {
+              "value": "120",
+              "label": {
+                "en": "2 h before",
+                "fr": "2 h avant",
+                "de": "2 Std. vorher",
+                "es": "2 h antes"
+              }
+            },
+            {
+              "value": "180",
+              "label": {
+                "en": "3 h before",
+                "fr": "3 h avant",
+                "de": "3 Std. vorher",
+                "es": "3 h antes"
+              }
+            },
+            {
+              "value": "360",
+              "label": {
+                "en": "6 h before",
+                "fr": "6 h avant",
+                "de": "6 Std. vorher",
+                "es": "6 h antes"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "location_name",
+          "type": "string",
+          "label": {
+            "en": "Place",
+            "fr": "Lieu",
+            "de": "Ort",
+            "es": "Lugar"
+          }
+        },
+        {
+          "key": "crossing_time",
+          "type": "string",
+          "label": {
+            "en": "Time the threshold is crossed",
+            "fr": "Heure du passage du seuil",
+            "de": "Uhrzeit der Schwellenüberschreitung",
+            "es": "Hora del paso del umbral"
+          }
+        },
+        {
+          "key": "crossing_datetime",
+          "type": "string",
+          "label": {
+            "en": "Date and time of the crossing (ISO 8601)",
+            "fr": "Date et heure du passage (ISO 8601)",
+            "de": "Datum und Uhrzeit des Übergangs (ISO 8601)",
+            "es": "Fecha y hora del paso (ISO 8601)"
+          }
+        },
+        {
+          "key": "threshold",
+          "type": "number",
+          "label": {
+            "en": "Threshold",
+            "fr": "Seuil",
+            "de": "Schwelle",
+            "es": "Umbral"
+          }
+        },
+        {
+          "key": "unit",
+          "type": "string",
+          "label": {
+            "en": "Unit of the heights (m or ft)",
+            "fr": "Unité des hauteurs (m ou ft)",
+            "de": "Einheit der Höhen (m oder ft)",
+            "es": "Unidad de las alturas (m o ft)"
+          }
+        },
+        {
+          "key": "summary",
+          "type": "string",
+          "label": {
+            "en": "Sentence to send",
+            "fr": "Phrase à envoyer",
+            "de": "Satz zum Senden",
+            "es": "Frase para enviar"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "get_next_tide",
+      "label": {
+        "en": "Tide: get the next tide",
+        "fr": "Marée : obtenir la prochaine marée",
+        "de": "Gezeiten: nächste Gezeit abrufen",
+        "es": "Marea: obtener la próxima marea"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Gives the next high or low tide of a place to the following actions (time, height, sentence).",
+        "fr": "Donne aux actions suivantes la prochaine pleine ou basse mer d’un lieu (heure, hauteur, phrase).",
+        "de": "Gibt den folgenden Aktionen das nächste Hoch- oder Niedrigwasser eines Ortes (Uhrzeit, Höhe, Satz).",
+        "es": "Da a las acciones siguientes la próxima pleamar o bajamar de un lugar (hora, altura, frase)."
+      },
+      "timeout_seconds": 10,
       "fields": [
         {
-          "key": "device",
+          "key": "location",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "required": true,
+          "label": {
+            "en": "Place",
+            "fr": "Lieu",
+            "de": "Ort",
+            "es": "Lugar"
+          }
+        },
+        {
+          "key": "tide",
+          "type": "select",
+          "required": false,
+          "default": "any",
+          "label": {
+            "en": "Tide",
+            "fr": "Marée",
+            "de": "Gezeit",
+            "es": "Marea"
+          },
+          "options": [
+            {
+              "value": "any",
+              "label": {
+                "en": "High or low",
+                "fr": "Pleine ou basse",
+                "de": "Hoch oder niedrig",
+                "es": "Pleamar o bajamar"
+              }
+            },
+            {
+              "value": "high",
+              "label": {
+                "en": "High tide",
+                "fr": "Pleine mer",
+                "de": "Hochwasser",
+                "es": "Pleamar"
+              }
+            },
+            {
+              "value": "low",
+              "label": {
+                "en": "Low tide",
+                "fr": "Basse mer",
+                "de": "Niedrigwasser",
+                "es": "Bajamar"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "tide",
+          "type": "string",
+          "label": {
+            "en": "Tide (high or low)",
+            "fr": "Marée (high ou low)",
+            "de": "Gezeit (high oder low)",
+            "es": "Marea (high o low)"
+          }
+        },
+        {
+          "key": "tide_time",
+          "type": "string",
+          "label": {
+            "en": "Time of the tide",
+            "fr": "Heure de la marée",
+            "de": "Uhrzeit der Gezeit",
+            "es": "Hora de la marea"
+          }
+        },
+        {
+          "key": "tide_datetime",
+          "type": "string",
+          "label": {
+            "en": "Date and time of the tide (ISO 8601)",
+            "fr": "Date et heure de la marée (ISO 8601)",
+            "de": "Datum und Uhrzeit der Gezeit (ISO 8601)",
+            "es": "Fecha y hora de la marea (ISO 8601)"
+          }
+        },
+        {
+          "key": "height",
+          "type": "number",
+          "label": {
+            "en": "Height (above the datum)",
+            "fr": "Hauteur (au-dessus du référentiel)",
+            "de": "Höhe (über dem Bezugsniveau)",
+            "es": "Altura (sobre el nivel de referencia)"
+          }
+        },
+        {
+          "key": "unit",
+          "type": "string",
+          "label": {
+            "en": "Unit of the heights (m or ft)",
+            "fr": "Unité des hauteurs (m ou ft)",
+            "de": "Einheit der Höhen (m oder ft)",
+            "es": "Unidad de las alturas (m o ft)"
+          }
+        },
+        {
+          "key": "minutes",
+          "type": "number",
+          "label": {
+            "en": "Minutes until the tide",
+            "fr": "Minutes avant la marée",
+            "de": "Minuten bis zur Gezeit",
+            "es": "Minutos hasta la marea"
+          }
+        },
+        {
+          "key": "level_now",
+          "type": "number",
+          "label": {
+            "en": "Water level now (-1 if unknown)",
+            "fr": "Hauteur d’eau maintenant (-1 si inconnue)",
+            "de": "Wasserstand jetzt (-1, wenn unbekannt)",
+            "es": "Nivel del agua ahora (-1 si se desconoce)"
+          }
+        },
+        {
+          "key": "trend",
+          "type": "string",
+          "label": {
+            "en": "Trend (rising or falling)",
+            "fr": "Tendance (rising ou falling)",
+            "de": "Tendenz (rising oder falling)",
+            "es": "Tendencia (rising o falling)"
+          }
+        },
+        {
+          "key": "summary",
+          "type": "string",
+          "label": {
+            "en": "Sentence to send",
+            "fr": "Phrase à envoyer",
+            "de": "Satz zum Senden",
+            "es": "Frase para enviar"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "next_tides",
+      "label": {
+        "en": "Next tides",
+        "fr": "Prochaines marées",
+        "de": "Nächste Gezeiten",
+        "es": "Próximas mareas"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Tide curve of a place, its next high and low tides, level and thresholds.",
+        "fr": "Courbe de marée d’un lieu, ses prochaines pleines et basses mers, seuils.",
+        "de": "Gezeitenkurve eines Ortes, nächstes Hoch- und Niedrigwasser, Schwellen.",
+        "es": "Curva de marea de un lugar, sus próximas pleamares y bajamares, umbrales."
+      },
+      "icon": "anchor",
+      "settings": [
+        {
+          "key": "location",
+          "type": "select",
+          "source": "devices",
+          "required": false,
+          "label": {
+            "en": "Place",
+            "fr": "Lieu",
+            "de": "Ort",
+            "es": "Lugar"
+          },
+          "description": {
+            "en": "Leave empty for the first place created.",
+            "fr": "Laissez vide pour le premier lieu créé.",
+            "de": "Leer lassen für den zuerst angelegten Ort.",
+            "es": "Déjelo vacío para el primer lugar creado."
+          }
+        },
+        {
+          "key": "hide",
+          "type": "multi_select",
+          "required": false,
+          "label": {
+            "en": "Hide",
+            "fr": "Masquer",
+            "de": "Ausblenden",
+            "es": "Ocultar"
+          },
+          "options": [
+            {
+              "value": "chart",
+              "label": {
+                "en": "Tide curve",
+                "fr": "Courbe de marée",
+                "de": "Gezeitenkurve",
+                "es": "Curva de marea"
+              }
+            },
+            {
+              "value": "tides",
+              "label": {
+                "en": "Next tides",
+                "fr": "Prochaines marées",
+                "de": "Nächste Gezeiten",
+                "es": "Próximas mareas"
+              }
+            },
+            {
+              "value": "thresholds",
+              "label": {
+                "en": "Thresholds",
+                "fr": "Seuils",
+                "de": "Schwellen",
+                "es": "Umbrales"
+              }
+            },
+            {
+              "value": "link",
+              "label": {
+                "en": "WorldTides button",
+                "fr": "Bouton WorldTides",
+                "de": "WorldTides-Schaltfläche",
+                "es": "Botón WorldTides"
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

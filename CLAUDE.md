@@ -31,16 +31,19 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
-src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
+index.js                          SDK wiring only (src/app.js registers the handlers)
+src/app.js                        handlers -> monitor: "Check the key", scene action, widget
+src/monitor.js                    places, requests and credits, states, scene triggers, status
+src/worldtides.js                 WorldTides v3 + account client, parsing, kinds of errors
+src/tides.js                      tide arithmetic (cosine level, next tide, range, crossings)
+src/devices.js                    the device of a place (features, names in 4 languages)
+src/widgets.js                    dashboard widget `next_tides`
+src/messages.js                   texts and formats, 4 languages, ActionFailure
+src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + parsing
+src/http.js, src/store.js         HTTP helper (no key in errors), /data persistence
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (mandatory)
+test/                             node --test, against the SDK's fake Gladys and a fake WorldTides
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +262,33 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## WorldTides (cette intégration)
+
+- API v3 `https://www.worldtides.info/api/v3?extremes&lat&lon&datum&start&length=604800&key=…` :
+  **un crédit** pour 7 jours de pleines et basses mers. Demander aussi `heights` coûterait un second
+  crédit : la hauteur intermédiaire est interpolée en cosinus (`src/tides.js`), exacte aux extrêmes.
+  Page des prix (`/developer`) : « extremes&length=604800 » = 1 crédit ; formule individuelle 1 000
+  crédits/an.
+- Une seule requête par **lieu créé** (pas seulement découvert) tous les `refresh_days` jours, gardée
+  dans `/data` (un redémarrage ne coûte rien) ; un changement de référentiel redemande aussitôt.
+- Erreurs réelles relevées le 06/12/2026 avec une clé invalide : v3 → HTTP 400
+  `{"status":400,"error":"API key is invalid"}` ; compte → HTTP 403 `{"status":403,"error":"Invalid
+API key"}`. Le corps répète le statut : `src/http.js` le lit même sous un HTTP 200. Une page HTML
+  sans `error` JSON (proxy) n'est jamais prise pour une clé refusée.
+- **Non documenté** : le texte d'erreur d'un compte sans crédit. `errorKind` reconnaît
+  credit/balance/insufficient/quota/subscription/expired et HTTP 402. À corriger au premier retour.
+- Point d'accès compte `/api/account/v1?key=…` : gratuit, **une réussite par heure glissante**, 429 +
+  `Retry-After` sinon. Appelé quand la clé change (pas à chaque démarrage : réponse gardée une heure
+  dans `/data`, clé représentée par un préfixe de son SHA-256) et par « Vérifier la clé ».
+- `responseDatum` peut différer du référentiel demandé (pas de CD partout) : le widget affiche le
+  référentiel réellement utilisé, un avertissement unique dans les journaux.
+- La clé passe dans l'URL (méthode documentée) : `HttpError` ne contient que l'hôte, jamais l'URL.
+- Identifiant de plateforme d'un lieu : coordonnées arrondies à 3 décimales (`48.383_-4.495`),
+  WorldTides n'ayant pas d'identifiant de point.
+- Les noms de lieux servent de clés aux seuils par lieu (`Saint-Malo=11`), comparés sans casse ni
+  accents.
+- Licence : une requête par utilisateur final, cache autorisé pour cet utilisateur ; la mention de
+  copyright est reproduite dans les docs et le README, le widget renvoie vers worldtides.info.
+- Fixtures de marée **synthétiques** (modèle harmonique, `test/fixtures/worldtides/*-extremes.json`),
+  faute de clé : à remplacer par de vraies réponses dès qu'une clé est disponible.
