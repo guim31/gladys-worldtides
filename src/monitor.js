@@ -729,9 +729,9 @@ export class Monitor {
     const events = [];
     const inWindow = (at) => at > from && at <= to;
     for (const tide of extremes) {
-      const base = this.tideData(place, tide, language);
       for (const offset of TIDE_OFFSETS) {
         if (inWindow(tide.at - offset * MINUTE)) {
+          const base = this.tideData(place, tide, language);
           const values = {
             tide: tideName(tide.type, language),
             place: place.name,

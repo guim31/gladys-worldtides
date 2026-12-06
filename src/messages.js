@@ -207,8 +207,20 @@ export const render = (table, key, values) =>
 /** A sentence in one language. */
 export const sentence = (key, language, values) => fill(pick(SENTENCES, language)[key], values);
 
+// Intl formatters are costly native objects: one per language and style,
+// reused (creating them every minute grew the memory of the container).
+const formatters = new Map();
+const formatter = (kind, language, options) => {
+  const key = `${kind}:${language}:${JSON.stringify(options)}`;
+  if (!formatters.has(key)) {
+    const Format = kind === 'number' ? Intl.NumberFormat : Intl.DateTimeFormat;
+    formatters.set(key, new Format(localeOf(language), options));
+  }
+  return formatters.get(key);
+};
+
 export const formatNumber = (value, language, digits = 2) =>
-  new Intl.NumberFormat(localeOf(language), {
+  formatter('number', language, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   }).format(value);
@@ -228,14 +240,11 @@ export const formatHeight = (metres, language, imperial) =>
 
 /** "5:39 PM", "17:39". */
 export const formatTime = (at, language) =>
-  new Intl.DateTimeFormat(localeOf(language), {
-    hour: hourOf(language),
-    minute: '2-digit',
-  }).format(new Date(at));
+  formatter('date', language, { hour: hourOf(language), minute: '2-digit' }).format(new Date(at));
 
 /** "Sat 5:39 PM", "sam. 17:39". */
 export const formatDayTime = (at, language) =>
-  new Intl.DateTimeFormat(localeOf(language), {
+  formatter('date', language, {
     weekday: 'short',
     hour: hourOf(language),
     minute: '2-digit',

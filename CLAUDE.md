@@ -169,6 +169,11 @@ code de ce dépôt. Compléter ce fichier quand un nouveau piège est découvert
   `publishTransports` et un déclencheur `camera_offline` (voir gladys-shinobi).
 - Une dépendance d'exécution déclarée en `devDependencies` passe les tests mais manque dans l'image (LinkPlay
   1.1.0) : construire l'image et y importer `src/app.js` avant de rendre la main.
+- **Formateurs `Intl` à mettre en cache** (relevé sur WorldTides, 06/12/2026) : créer des
+  `Intl.DateTimeFormat`/`NumberFormat` à chaque cycle (horaires de marée chaque minute) fait gonfler
+  la mémoire native (RSS 87 → 263 Mo en 720 cycles, tas JS stable à 14 Mo) jusqu'au plafond de 256 Mo
+  de la sandbox. Un formateur par langue et par style, réutilisé. Le code de NOAA Tides a le même
+  motif.
 - Service régional (météo, transports, qualité de l'air d'un pays) : `countries` dans le manifeste (GIOŚ 1.0.1).
 
 **Formulaires de configuration et actions**
